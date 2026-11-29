@@ -92,8 +92,8 @@ func (a *App) init() error {
 
 // newTree is a split tree with left beside the catalog (focused), and the
 // shared command line pinned below.
-func (a *App) newTree(left termforge.NodeWidget) *termforge.WidgetTree {
-	tree := termforge.NewWidgetTree(left)
+func (a *App) newTree(left termforge.NodeWidget) *termforge.TileLayout {
+	tree := termforge.NewTileLayout(left)
 	tree.SetStatusClipboard(a.ClipboardIO())
 	tree.SetOnResize(a.RequestFrame)
 	if a.cat != nil {
@@ -106,8 +106,8 @@ func (a *App) newTree(left termforge.NodeWidget) *termforge.WidgetTree {
 }
 
 // Layout is the split tree.
-func (a *App) Layout() *termforge.WidgetTree {
-	tree, _ := a.tab.Layout().(*termforge.WidgetTree)
+func (a *App) Layout() *termforge.TileLayout {
+	tree, _ := a.tab.Layout().(*termforge.TileLayout)
 	return tree
 }
 

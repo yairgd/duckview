@@ -50,7 +50,7 @@ a fresh left pane beside the same catalog object (so its selection survives).
 
 ## Layout
 
-One `TabWidget` holding one `WidgetTree`: `left | catalog` (ratio 0.7), command line pinned at the
+One `TabWidget` holding one `TileLayout`: `left | catalog` (ratio 0.7), command line pinned at the
 bottom (`PinBottom`). No tab bar. The wiring in `app.go`, `input.go` is the termforge demo's, trimmed:
 mode handlers (normal, command), key bindings registry, `HandleMouse`, `HandleInterrupt`.
 
