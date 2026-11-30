@@ -20,9 +20,8 @@ type App struct {
 	cmdWidget *termforge.CmdWidget
 	ctx       platform.AppContext
 
-	cat     *dataPane // catalog, kept across openSource so its selection survives
-	pressed bool      // primary button was down on the previous mouse event
-	tables  []string  // "schema.name" for ':open' completion
+	cat    *dataPane // catalog, kept across openSource so its selection survives
+	tables []string  // "schema.name" for ':open' completion
 
 	popup    *termforge.CompletionBarWidget // candidates, one row above the command line, while Tab-completing
 	compList []string                       // candidates of the Tab cycle in progress
@@ -66,6 +65,7 @@ func (a *App) init() error {
 		a.openTable(cat.Table().CellText(row, 0), cat.Table().CellText(row, 1))
 	}
 	cat.onSelect = cat.onEnter
+	cat.OnRowClick = cat.onEnter // a click on a catalog row is Enter on it
 	for i := 0; i < cat.Table().NumRows(); i++ {
 		a.tables = append(a.tables, cat.Table().CellText(i, 0)+"."+cat.Table().CellText(i, 1))
 	}

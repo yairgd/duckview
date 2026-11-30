@@ -5,7 +5,7 @@ go 1.25.5
 require (
 	github.com/gdamore/tcell/v2 v2.13.8
 	github.com/marcboeker/go-duckdb v1.8.5
-	github.com/yairgd/termforge v0.13.0
+	github.com/yairgd/termforge v0.14.0
 )
 
 require (
@@ -40,5 +40,5 @@ require (
 	golang.org/x/xerrors v0.0.0-20240903120638-7835f813f4da // indirect
 )
 
-// Local termforge checkout (HistogramWidget is not released yet). Remove once tagged.
+// Uncomment to build against the local termforge checkout.
 //replace github.com/yairgd/termforge => ../termforge
