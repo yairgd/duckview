@@ -1,6 +1,37 @@
 package db
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
+
+func TestOpenParquet(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "x.parquet")
+	m, err := Open(":memory:", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Export(Source{Base: "select i from range(7) r(i)"}, "parquet", p); err != nil {
+		t.Fatal(err)
+	}
+	m.Close()
+
+	d, err := Open(p, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	base, err := d.Catalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n, err := d.Count(Source{Base: base}); err != nil || n != 1 {
+		t.Fatalf("catalog %d %v", n, err)
+	}
+	if n, err := d.Count(Source{Base: "select * from " + Quote("x")}); err != nil || n != 7 {
+		t.Fatalf("count %d %v", n, err)
+	}
+}
 
 func TestPageHistSeriesStats(t *testing.T) {
 	d, err := Open(":memory:", true)

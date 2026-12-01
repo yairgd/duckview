@@ -268,6 +268,7 @@ func (a *App) cmdSchema(...any) {
 
 func (a *App) cmdHelp(...any) {
 	a.staticTable("help", []string{"command", "does"}, [][]string{
+		{"duckview <file>", ".duckdb; .parquet/.csv (globs ok) as one view; SQLite by file magic; postgres://… via DuckDB extension"},
 		{":open [schema.]table", "show a table or view in the left pane (Enter in the catalog)"},
 		{":sql <select ...>", "show a query result in the left pane"},
 		{":sort <expr> [desc]", "ORDER BY, pushed to SQL; no argument clears"},

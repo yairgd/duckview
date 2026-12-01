@@ -11,7 +11,9 @@ import (
 
 func main() {
 	write := flag.Bool("w", false, "open the database read-write")
-	flag.Usage = func() { fmt.Fprintln(os.Stderr, "usage: duckview [-w] <file.duckdb>") }
+	flag.Usage = func() {
+		fmt.Fprintln(os.Stderr, "usage: duckview [-w] <file.duckdb | file.parquet | file.csv | file.sqlite | postgres://...>")
+	}
 	flag.Parse()
 	if flag.NArg() != 1 {
 		flag.Usage()

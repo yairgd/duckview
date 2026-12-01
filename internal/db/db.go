@@ -5,7 +5,10 @@ package db
 import (
 	"database/sql"
 	"fmt"
+	"io"
 	"math"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -15,8 +18,32 @@ import (
 
 type DB struct{ *sql.DB }
 
-// Open opens a DuckDB file, read-only unless write is set.
+// Open opens a DuckDB file, read-only unless write is set. A .parquet or .csv
+// path (or glob) opens an in-memory database holding one view over the file.
 func Open(path string, write bool) (*DB, error) {
+	if strings.HasPrefix(path, "postgres://") || strings.HasPrefix(path, "postgresql://") {
+		// DuckDB's postgres extension: tables are scanned remotely, all our SQL still runs in DuckDB.
+		return attach("postgres", path, write)
+	}
+	if isSQLite(path) {
+		return attach("sqlite", path, write)
+	}
+	if fn := fileReader(path); fn != "" {
+		d, err := sql.Open("duckdb", "")
+		if err != nil {
+			return nil, err
+		}
+		stem := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+		if stem == "" || strings.ContainsAny(stem, "*?[") {
+			stem = "data"
+		}
+		q := fmt.Sprintf("create view %s as select * from %s('%s')", Quote(stem), fn, strings.ReplaceAll(path, "'", "''"))
+		if _, err := d.Exec(q); err != nil {
+			d.Close()
+			return nil, err
+		}
+		return &DB{d}, nil
+	}
 	dsn := path
 	if !write {
 		dsn += "?access_mode=read_only"
@@ -29,6 +56,53 @@ func Open(path string, write bool) (*DB, error) {
 		return nil, err
 	}
 	return &DB{d}, nil
+}
+
+// attach opens an in-memory DuckDB with target attached through the given
+// extension (postgres, sqlite) and made the default catalog.
+func attach(ext, target string, write bool) (*DB, error) {
+	d, err := sql.Open("duckdb", "")
+	if err != nil {
+		return nil, err
+	}
+	mode := ""
+	if !write {
+		mode = ", read_only"
+	}
+	for _, q := range []string{
+		"install " + ext, "load " + ext,
+		fmt.Sprintf("attach '%s' as ext (type %s%s)", strings.ReplaceAll(target, "'", "''"), ext, mode),
+		"use ext",
+	} {
+		if _, err := d.Exec(q); err != nil {
+			d.Close()
+			return nil, err
+		}
+	}
+	return &DB{d}, nil
+}
+
+// isSQLite reports whether path starts with the SQLite file magic.
+func isSQLite(path string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	b := make([]byte, 16)
+	n, _ := io.ReadFull(f, b)
+	return string(b[:n]) == "SQLite format 3\x00"
+}
+
+// fileReader returns the DuckDB table function for a flat-file path, or "".
+func fileReader(path string) string {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".parquet":
+		return "read_parquet"
+	case ".csv":
+		return "read_csv_auto"
+	}
+	return ""
 }
 
 // Source is a relation plus the user's filter and sort. Base is any SELECT.
@@ -224,8 +298,8 @@ func (d *DB) Export(s Source, format, path string) error {
 // Catalog is a SELECT listing every table and view with its row and column count.
 func (d *DB) Catalog() (string, error) {
 	rs, err := d.Query(`select t.table_schema, t.table_name, t.table_type,
-		(select count(*) from information_schema.columns c where c.table_schema = t.table_schema and c.table_name = t.table_name)
-		from information_schema.tables t order by 1, 2`)
+		(select count(*) from system.information_schema.columns c where c.table_catalog = t.table_catalog and c.table_schema = t.table_schema and c.table_name = t.table_name)
+		from system.information_schema.tables t where t.table_catalog = current_database() order by 1, 2`)
 	if err != nil {
 		return "", err
 	}
